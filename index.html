@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.4.0</title>
+<title>BALancher v1.4.2</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -478,7 +478,7 @@ if ('serviceWorker' in navigator) {
 <body>
 
   <div class="top-bar">
-    <div class="app-title">BALancher v1.4.0</div>
+    <div class="app-title">BALancher v1.4.2</div>
     <div class="top-actions">
       <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
     </div>
@@ -771,12 +771,18 @@ function launchUrl(item) {
     if (/Android/i.test(navigator.userAgent) && pkg) {
       const cleanUrl = targetUrl.replace(/^https?:\/\//, '');
       const scheme = targetUrl.startsWith('https://') ? 'https' : 'http';
-      window.location.href = `intent://${cleanUrl}#Intent;scheme=${scheme};package=${pkg};end`;
+      window.location.href = `intent://${cleanUrl}#Intent;scheme=${scheme};package=${pkg};S.browser_fallback_url=${encodeURIComponent(targetUrl)};end`;
       return;
     }
     window.open(targetUrl, '_blank');
   } else {
-    alert(`【起動テスト】\nタイトル: ${item.title}\nパス: ${targetUrl}\n指定ブラウザ: ${browser ? browser.name : 'デフォルト'} (${pkg})\n\n※MacroDroid小窓に組み込むと、この情報で指定ブラウザが直接起動します。`);
+    // ローカルHTML: file:// はPWAから直接開けないため、intentで指定ブラウザへ渡す
+    if (/Android/i.test(navigator.userAgent) && pkg) {
+      const cleanPath = targetUrl.replace(/^file:\/\//, '');
+      window.location.href = `intent://${cleanPath}#Intent;scheme=file;package=${pkg};end`;
+      return;
+    }
+    alert(`【起動テスト】\nタイトル: ${item.title}\nパス: ${targetUrl}\n指定ブラウザ: ${browser ? browser.name : 'デフォルト'} (${pkg})\n\n※Android端末上でのみ直接起動できます。`);
   }
 }
 
