@@ -587,6 +587,11 @@ function resolveBrowser(item) {
 
 function renderBoard() {
   const grid = document.getElementById('boardGrid');
+  // 再描画前の各列スクロール位置を退避（列ごと独立スクロールの位置保持）
+  const savedScroll = {};
+  grid.querySelectorAll('.category-column').forEach(col => {
+    savedScroll[col.dataset.catIdx] = col.scrollTop;
+  });
   grid.innerHTML = '';
 
   let maxRows = 0;
@@ -653,6 +658,18 @@ function renderBoard() {
 
     grid.appendChild(col);
   });
+
+  // スクロール位置を復元
+  grid.querySelectorAll('.category-column').forEach(col => {
+    if (savedScroll[col.dataset.catIdx] !== undefined) {
+      col.scrollTop = savedScroll[col.dataset.catIdx];
+    }
+  });
+}
+
+function revealMovingTile() {
+  const t = document.querySelector('.url-tile.is-moving');
+  if (t) t.scrollIntoView({ block: 'nearest' });
 }
 let isPinching = false;
 let isScrolling = false;
@@ -806,10 +823,18 @@ function startMoveMode(catIdx, itemIdx) {
 }
 
 function finishMoveMode() {
+  // 着地点（完了時）だけタイルへスクロール追従させる
+  const t = document.querySelector('.url-tile.is-moving');
+  const landedCat = t ? t.dataset.catIdx : null;
+  const landedIdx = t ? t.dataset.itemIdx : null;
   movingTarget = null;
   document.getElementById('moveBar').classList.remove('active');
   saveState();
   renderBoard();
+  if (landedCat !== null) {
+    const tile = document.querySelector('.url-tile[data-catIdx="' + landedCat + '"][data-itemIdx="' + landedIdx + '"]');
+    if (tile) tile.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 function moveActiveItem(dCol, dRow) {
@@ -828,6 +853,7 @@ function moveActiveItem(dCol, dRow) {
   targetList.splice(newItemIdx, 0, item);
   movingTarget = { catIdx: newCatIdx, itemIdx: newItemIdx };
   renderBoard();
+  revealMovingTile();
 }
 
 function moveTargetTo(targetCatIdx, targetItemIdx) {
