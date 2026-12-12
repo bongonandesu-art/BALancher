@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.4.2</title>
+<title>BALancher v1.4.3</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -478,7 +478,7 @@ if ('serviceWorker' in navigator) {
 <body>
 
   <div class="top-bar">
-    <div class="app-title">BALancher v1.4.2</div>
+    <div class="app-title">BALancher v1.4.3</div>
     <div class="top-actions">
       <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
     </div>
@@ -551,6 +551,14 @@ let touchStartPos = { x: 0, y: 0 };
 
 applyTheme(appState.theme);
 renderBoard();
+
+// ▼ Web Share Target 受付（共有から現在ページを登録）
+const shareParams = new URLSearchParams(location.search);
+const sharedUrlRaw = (shareParams.get('url') || shareParams.get('text') || '').trim();
+if (sharedUrlRaw && /^(https?|file):\/\//i.test(sharedUrlRaw)) {
+  const sharedTitle = (shareParams.get('title') || sharedUrlRaw).trim();
+  setTimeout(function() { openShareRegister(sharedTitle, sharedUrlRaw); }, 400);
+}
 
 function loadState() {
   try {
@@ -1105,6 +1113,62 @@ function submitUrlForm(origCatIdx, origItemIdx) {
   closeModal();
   renderBoard();
 }
+
+function openShareRegister(title, url) {
+  const catOptions = appState.categories.map((c, idx) =>
+    `<option value="${idx}">${escapeHtml(c.name)}</option>`
+  ).join('');
+  const browserOptions = [
+    `<option value="">デフォルト</option>`,
+    ...appState.browsers.map(b =>
+      `<option value="${b.id}">${escapeHtml(b.name)} [${escapeHtml(b.badge)}]</option>`
+    )
+  ].join('');
+
+  showModal(`
+    <div class="modal-title">共有から登録</div>
+    <div class="form-group">
+      <label class="form-label">分類</label>
+      <select class="form-select" id="shareCat">${catOptions}</select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">タイトル</label>
+      <input type="text" class="form-input" id="shareTitle" value="${escapeHtml(title)}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">URL</label>
+      <input type="text" class="form-input" id="shareUrl" value="${escapeHtml(url)}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">開くブラウザ</label>
+      <select class="form-select" id="shareBrowser">${browserOptions}</select>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="closeModal()">破棄</button>
+      <button class="btn-primary" onclick="submitShareRegister()">保存</button>
+    </div>
+  `);
+}
+
+function submitShareRegister() {
+  const catIdx = parseInt(document.getElementById('shareCat').value, 10);
+  const title = document.getElementById('shareTitle').value.trim();
+  const url = document.getElementById('shareUrl').value.trim();
+  if (!title || !url) {
+    alert('タイトルとURLを入力してください。');
+    return;
+  }
+  appState.categories[catIdx].items.push({
+    id: 'u_' + Date.now(),
+    title,
+    url,
+    browserId: document.getElementById('shareBrowser').value
+  });
+  saveState();
+  closeModal();
+  renderBoard();
+}
+
 function openMainMenu() {
   const isDark = appState.theme === 'dark';
   showModal(`
